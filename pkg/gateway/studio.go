@@ -8,11 +8,11 @@ import (
 
 // Navigation studio leaves out in every mini: services mini does not run (BKN
 // project, Trace, BKN Agent, object metrics), the graph explorer upgrade entry
-// (enterprise only), and the lab's sandbox runtime entry, which repeats the one
-// under the execution factory.
+// (enterprise only), and the execution factory (Professional edition) with the
+// network workspace sections that list its functions, APIs, MCP tools and Skills.
 var hiddenNavigation = []string{
 	"bkn-project", "observability", "experience-agent", "metrics", "graph_explorer",
-	"execution-factory-lab-sandbox-runtime",
+	"execution-factory", "execution-factory-lab", "functions", "apis", "mcp", "skills",
 }
 
 // The local user only carries the permissions of the modules mini runs, so
@@ -23,26 +23,6 @@ var basePermissions = []string{
 	"knowledge-network:preview", "knowledge-network:concept-group:view",
 	"catalog:view_detail", "catalog:create", "catalog:modify", "catalog:delete",
 	"catalog:task_manage", "catalog:resource_manage", "resource:view_detail",
-	// Execution factory: API tools, MCP and Skill.
-	"execution-factory:toolbox:view", "execution-factory:toolbox:create",
-	"execution-factory:toolbox:edit", "execution-factory:toolbox:publish",
-	"execution-factory:toolbox:delete", "execution-factory:toolbox:debug",
-	"execution-factory:tool:view", "execution-factory:tool:create",
-	"execution-factory:tool:edit", "execution-factory:tool:delete", "execution-factory:tool:debug",
-	"execution-factory:mcp:view", "execution-factory:mcp:create", "execution-factory:mcp:edit",
-	"execution-factory:mcp:publish", "execution-factory:mcp:delete", "execution-factory:mcp:debug",
-	"execution-factory:skill:view", "execution-factory:skill:create", "execution-factory:skill:edit",
-	"execution-factory:skill:publish", "execution-factory:skill:delete",
-	"execution-factory:impex:export", "execution-factory:impex:import",
-}
-
-// sandboxPermissions come with a function executor: Function tools and the
-// sandbox runtime page.
-var sandboxPermissions = []string{
-	"execution-factory:function:view", "execution-factory:function:create",
-	"execution-factory:function:edit", "execution-factory:function:delete",
-	"execution-factory:function:publish", "execution-factory:function:debug",
-	"execution-factory-lab:sandbox-runtime:view",
 }
 
 // There is no login in mini: leave the licence, account and sign-out entries
@@ -71,10 +51,9 @@ type studioUser struct {
 type studioRuntime struct {
 	// Hosted mode turns off studio's OAuth gate, for mini without a login.
 	// Left out, studio signs the user in and reads their permissions itself.
-	Mode             string         `json:"mode,omitempty"`
-	HiddenNavigation []string       `json:"hiddenNavigation"`
-	Features         map[string]any `json:"features,omitempty"`
-	CurrentUser      *studioUser    `json:"currentUser,omitempty"`
+	Mode             string      `json:"mode,omitempty"`
+	HiddenNavigation []string    `json:"hiddenNavigation"`
+	CurrentUser      *studioUser `json:"currentUser,omitempty"`
 }
 
 // safeHiddenNavigation are entries that a signed-in administrator's
@@ -96,14 +75,6 @@ func studioConfigJS(opts Options) string {
 			Roles:       []string{},
 			Permissions: append([]string{}, basePermissions...),
 		}
-	}
-	if opts.Sandbox {
-		if rt.CurrentUser != nil {
-			rt.CurrentUser.Permissions = append(rt.CurrentUser.Permissions, sandboxPermissions...)
-		}
-	} else {
-		rt.HiddenNavigation = append(rt.HiddenNavigation, "functions")
-		rt.Features = map[string]any{"executionFactoryLab": map[string]any{"function": false}}
 	}
 	rt.HiddenNavigation = slices.DeleteFunc(rt.HiddenNavigation, func(key string) bool {
 		return slices.Contains(opts.Shown, key)

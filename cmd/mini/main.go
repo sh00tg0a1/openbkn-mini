@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"os/signal"
 	"regexp"
@@ -18,7 +17,6 @@ import (
 	bknapp "github.com/openbkn-ai/bkn-foundry/adp/bkn/bkn-backend/server/app"
 	oqapp "github.com/openbkn-ai/bkn-foundry/adp/bkn/ontology-query/server/app"
 	clapp "github.com/openbkn-ai/bkn-foundry/adp/context-loader/agent-retrieval/server/app"
-	efapp "github.com/openbkn-ai/bkn-foundry/adp/execution-factory/operator-integration/server/app"
 	safeapp "github.com/openbkn-ai/bkn-foundry/bkn-safe/server/app"
 	vegaapp "github.com/openbkn-ai/bkn-foundry/vega/vega-backend/server/app"
 
@@ -41,18 +39,12 @@ const (
 	ossAddr         = "127.0.0.1:8095"
 )
 
-// The sandbox stand-in takes the executor's callbacks. An executor in a
-// container of its own (MINI_EXECUTOR=external, see docker/entrypoint.sh)
-// needs it on an address that container reaches.
-var sandboxAddr = env("MINI_SANDBOX_ADDR", "127.0.0.1:8090")
-
 // Where the platform services listen, as their configs say.
 var (
 	vegaAddr = env("MINI_VEGA_ADDR", "127.0.0.1:13014")
 	oqAddr   = env("MINI_OQ_ADDR", "127.0.0.1:13018")
 	clAddr   = env("MINI_CL_ADDR", "127.0.0.1:30779")
 	bknAddr  = env("MINI_BKN_ADDR", "127.0.0.1:13015")
-	efAddr   = env("MINI_EF_ADDR", "127.0.0.1:9000")
 )
 
 func main() {
@@ -108,7 +100,7 @@ func main() {
 			HydraBin:        env("MINI_HYDRA_BIN", "hydra"),
 			HydraDir:        env("MINI_HYDRA_DIR", "./hydra-data"),
 			Upstreams: safe.Upstreams{
-				BKNBackend: bknAddr, ExecutionFactory: efAddr, VegaBackend: vegaAddr, OntologyQuery: oqAddr,
+				BKNBackend: bknAddr, VegaBackend: vegaAddr, OntologyQuery: oqAddr,
 			},
 		}
 		safe.Setenv(cfg)
@@ -120,28 +112,23 @@ func main() {
 	}
 
 	must(fakes.Start(fakes.Config{
-		SafeAddr:    fakeSafeAddr,
-		HydraAddr:   fakeHydraAddr,
-		ModelAddr:   modelAddr,
-		NSQAddr:     nsqAddr,
-		TraceAddr:   traceAddr,
-		SandboxAddr: sandboxAddr,
-		OSSAddr:     ossAddr,
-		OSSDir:      env("MINI_OSS_DIR", "./oss-data"),
-		PublicURL:   publicURL,
+		SafeAddr:  fakeSafeAddr,
+		HydraAddr: fakeHydraAddr,
+		ModelAddr: modelAddr,
+		NSQAddr:   nsqAddr,
+		TraceAddr: traceAddr,
+		OSSAddr:   ossAddr,
+		OSSDir:    env("MINI_OSS_DIR", "./oss-data"),
+		PublicURL: publicURL,
 		Models: fakes.ModelUpstream{
 			BaseURL:  os.Getenv("MINI_MODEL_UPSTREAM"),
 			AppKey:   os.Getenv("MINI_MODEL_UPSTREAM_APPKEY"),
 			Insecure: os.Getenv("MINI_MODEL_UPSTREAM_INSECURE") == "1",
 		},
 		DirectModels: directModels,
-		Sandbox: fakes.SandboxConfig{
-			ExecutorURL: os.Getenv("MINI_EXECUTOR_URL"),
-			Workspace:   env("WORKSPACE_PATH", "./workspace"),
-		},
 		RegistryFile: env("MINI_AUTHZ_REGISTRY", "./authorization-registry.json"),
 	}), "start fakes")
-	for _, addr := range []string{fakeSafeAddr, fakeHydraAddr, modelAddr, nsqAddr, traceAddr, sandboxAddr, ossAddr} {
+	for _, addr := range []string{fakeSafeAddr, fakeHydraAddr, modelAddr, nsqAddr, traceAddr, ossAddr} {
 		if addr != "" {
 			waitListening("fake", addr, 10*time.Second)
 		}
@@ -162,8 +149,6 @@ func main() {
 	oq := oqapp.Boot(oqapp.Options{})
 	cl, err := clapp.Boot(clapp.Options{})
 	must(err, "context-loader boot")
-	ef, err := efapp.Boot(efapp.Options{})
-	must(err, "execution-factory boot")
 
 	// bkn-safe first: the others ask it for permissions as soon as they run.
 	if realSafe {
@@ -174,11 +159,8 @@ func main() {
 	start("ontology-query", oq.Run, oqAddr)
 	start("context-loader", func() { must(cl.Run(), "context-loader run") }, clAddr)
 	start("bkn-backend", bkn.Run, bknAddr)
-	start("execution-factory", func() { must(ef.Run(), "execution-factory run") }, efAddr)
 
-	sandbox := os.Getenv("MINI_EXECUTOR_URL") != ""
-	logf("function executor: %v", sandbox)
-	gateway.Start(gwAddr, gateway.Routes(realSafe), gateway.Options{Sandbox: sandbox, Safe: realSafe})
+	gateway.Start(gwAddr, gateway.Routes(realSafe), gateway.Options{Safe: realSafe})
 	waitListening("gateway", gwAddr, 10*time.Second)
 	if realSafe {
 		logf("all services started; open %s and sign in as admin", publicURL)
@@ -236,13 +218,11 @@ func insideListeners() map[string]string {
 		modelAddr:        "the model stand-in",
 		nsqAddr:          "the NSQ stand-in",
 		traceAddr:        "the trace stand-in",
-		sandboxAddr:      "the sandbox stand-in",
 		ossAddr:          "the OSS stand-in",
 		vegaAddr:         "vega",
 		oqAddr:           "ontology-query",
 		clAddr:           "context-loader",
 		bknAddr:          "bkn-backend",
-		efAddr:           "execution-factory",
 		"127.0.0.1:6379": "Redis", // started by docker/entrypoint.sh
 	}
 	if safeOn() {
@@ -250,30 +230,12 @@ func insideListeners() map[string]string {
 		inside[hydraAddr] = "Hydra (admin)"
 		inside[hydraPublicAddr] = "Hydra (public)"
 	}
-	if host, ok := localExecutor(os.Getenv("MINI_EXECUTOR_URL")); ok {
-		inside[host] = "the function executor"
-	}
 	for _, pair := range strings.Split(os.Getenv("MINI_FORWARD"), ",") {
 		if listen, target, ok := strings.Cut(pair, "="); ok {
 			inside[strings.TrimSpace(listen)] = "the forward to " + strings.TrimSpace(target)
 		}
 	}
 	return inside
-}
-
-// localExecutor returns the address of an executor that listens inside mini,
-// at a loopback address. One in a container of its own takes no port here.
-func localExecutor(raw string) (string, bool) {
-	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" {
-		return "", false
-	}
-	if h := u.Hostname(); h != "localhost" {
-		if ip := net.ParseIP(h); ip == nil || !ip.IsLoopback() {
-			return "", false
-		}
-	}
-	return u.Host, true
 }
 
 // checkGatewayPort refuses a gateway port another part of mini listens on.

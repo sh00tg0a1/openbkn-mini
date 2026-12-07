@@ -23,7 +23,7 @@ func testConfig(t *testing.T) Config {
 		HydraDir:        t.TempDir(),
 		Database:        Database{Host: "127.0.0.1", Port: "3306", User: "root", Password: "from-config"},
 		Upstreams: Upstreams{
-			BKNBackend: "127.0.0.1:13015", ExecutionFactory: "127.0.0.1:9000",
+			BKNBackend:  "127.0.0.1:13015",
 			VegaBackend: "127.0.0.1:13014", OntologyQuery: "127.0.0.1:13018",
 		},
 	}

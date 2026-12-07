@@ -1,23 +1,14 @@
 # syntax=docker/dockerfile:1
-# openbkn mini: the platform Go services, their stand-ins, the gateway, studio,
-# Redis and the official function executor in one image. Build contexts (see
-# compose.yaml):
+# openbkn mini: the platform Go services, their stand-ins, the gateway, studio and
+# Redis in one image. Build contexts (see compose.yaml):
 #   .        this repository
 #   foundry  a bkn-foundry checkout (go.mod points at ../bkn-foundry-wt-mini)
 #   studio   a bkn-studio checkout
 # The image also carries ORY Hydra, which runs only with MINI_SAFE=on (the
 # platform's own sign-in and permissions instead of the stand-ins).
-# MINI_SANDBOX=off builds a much smaller image without the function executor;
-# Function and Skill code then does not run.
 
-ARG MINI_SANDBOX=on
-ARG GO_IMAGE=golang:1.26.9
+ARG GO_IMAGE=golang:1.27.4
 ARG NODE_IMAGE=node:22-alpine
-# The sandbox runtime base is the platform's sandbox template image: Python
-# 3.11, the official function executor, the BKN SDKs and the common data
-# packages: the tag built from the foundry commit mini pins (or the latest
-# before it). compose.yaml passes the pinned tag; this default matches it.
-ARG SANDBOX_IMAGE=ghcr.io/openbkn-ai/sandbox-template-python-basic:0.2.2-main.20261105210745.sha8e69a1a
 ARG REDIS_IMAGE=redis:7
 # The Hydra release the platform runs (bkn-safe chart), in its SQLite build.
 ARG HYDRA_VERSION=26.2.0
@@ -67,14 +58,9 @@ RUN set -eu; \
 ############################# runtime ##############################
 FROM ${REDIS_IMAGE} AS redis
 
-FROM ${SANDBOX_IMAGE} AS runtime-on
-
 # Redis's own image (Debian slim), plus CA roots for calling model providers.
-FROM redis AS runtime-off
+FROM redis
 COPY --from=go-build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-
-FROM runtime-${MINI_SANDBOX}
-USER root
 COPY --from=redis /usr/local/bin/redis-server /usr/local/bin/redis-server
 COPY --from=hydra /out/hydra /usr/local/bin/hydra
 COPY --from=go-build /out/mini /opt/mini/bin/mini
@@ -92,9 +78,7 @@ ENV TZ=Asia/Shanghai \
     MINI_OSS_DIR=/data/oss \
     MINI_HYDRA_DIR=/data/hydra \
     MINI_MODELS_FILE=/data/models.json \
-    MINI_FORWARD=127.0.0.1:3306=mariadb:3306,127.0.0.1:9200=opensearch:9200 \
-    MINI_EXECUTOR_URL=http://127.0.0.1:8080 \
-    WORKSPACE_PATH=/workspace
+    MINI_FORWARD=127.0.0.1:3306=mariadb:3306,127.0.0.1:9200=opensearch:9200
 EXPOSE 8000
 VOLUME /data
 HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=3 \

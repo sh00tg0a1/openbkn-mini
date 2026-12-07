@@ -13,7 +13,7 @@ const initialize = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"pro
 
 // An MCP server on loopback, as the services run in mini, answers clients that
 // reach mini by any name: through the gateway on localhost, from another
-// machine, or from the sandbox through sandbox-gate.
+// machine, or from a container through a service name.
 func TestMCPServersAnswerClientsThatReachMiniByAnotherName(t *testing.T) {
 	const path = "/api/agent-retrieval/v1/mcp/"
 	upstream := httptest.NewServer(server.NewStreamableHTTPServer(
@@ -21,7 +21,7 @@ func TestMCPServersAnswerClientsThatReachMiniByAnotherName(t *testing.T) {
 	defer upstream.Close()
 	gateway := forward(strings.TrimPrefix(upstream.URL, "http://"))
 
-	for _, host := range []string{"127.0.0.1:8000", "localhost:8000", "mini.example:8000", "192.168.1.20:8000", "sandbox-gate:18000"} {
+	for _, host := range []string{"127.0.0.1:8000", "localhost:8000", "mini.example:8000", "192.168.1.20:8000", "mini-gate:18000"} {
 		req := httptest.NewRequest(http.MethodPost, "http://"+host+path, strings.NewReader(initialize))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Accept", "application/json, text/event-stream")

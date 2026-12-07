@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Smoke test for a running openbkn mini started with docker compose: a data
-# source, a network built from it, instance query, Cypher, MCP, Skill files,
-# and Function and Skill code (or, without the sandbox, their clear refusal).
+# source, a network built from it, instance query, Cypher and MCP.
 #
 # Usage: scripts/smoke.sh [docker compose options, e.g. -p <project>]
 # MINI_URL is the gateway (default http://127.0.0.1:$MINI_PORT, port 8000).
@@ -42,18 +41,13 @@ retry() {
 # entries: the list part of a CLI list answer.
 ENTRIES="(d.get('entries') or d.get('data') or (d if isinstance(d, list) else []))"
 
-KN='' CATALOG='' BOX='' SKILL=''
+KN='' CATALOG=''
 cleanup() {
   set +e
   # With sign-in, a network answers 409 until its proxy grants have synced.
   if [ -n "$KN" ] && ! retry openbkn bkn delete "$KN" -y >/dev/null; then
     echo "warning: network $KN was not deleted" >&2
   fi
-  if [ -n "$SKILL" ]; then
-    cli skill set-status "$SKILL" offline >/dev/null
-    cli skill delete "$SKILL" >/dev/null # 500 without an embedding model, still deleted
-  fi
-  [ -n "$BOX" ] && openbkn toolbox delete "$BOX" -y >/dev/null 2>&1
   [ -n "$CATALOG" ] && openbkn vega catalog delete "$CATALOG" >/dev/null 2>&1
   "${COMPOSE[@]}" exec -T mariadb mariadb -uroot -pmini \
     -e "DROP DATABASE IF EXISTS mini_smoke; DROP USER IF EXISTS 'mini_smoke'@'%';" >/dev/null 2>&1
@@ -68,17 +62,12 @@ for _ in $(seq 60); do
 done
 curl -fs -o /dev/null "$URL/studio/" || fail "studio is not served at $URL"
 CONFIG=$(curl -fs "$URL/studio/config.js") || fail "no studio config.js"
-if grep -q '"function": false' <<<"$CONFIG"; then
-  SANDBOX=off
-else
-  SANDBOX=on
-fi
 if grep -q '"mode": "hosted"' <<<"$CONFIG"; then
   SAFE=off
 else
   SAFE=on
 fi
-echo "   sandbox: $SANDBOX, sign-in: $SAFE"
+echo "   sign-in: $SAFE"
 
 if [ "$SAFE" = on ]; then
   step "sign in"
@@ -158,46 +147,4 @@ IID=$(json "d['interaction_id']" <<<"$CTX")
 mcp bkn_finish_interaction "{\"interaction_id\":\"$IID\",\"outcome\":\"completed\",\"answer\":\"轴承、齿轮\"}" >/dev/null ||
   fail "finish interaction"
 
-step "Function"
-BOX=$(cli toolbox create --name "${TAG//-/_}" --type function --description "mini smoke test" |
-  json "d.get('box_id') or d.get('id')") || fail "create toolbox"
-TOOL=$(cli function create test/smoke/echo_fn.py --toolbox "$BOX" --name echo_products \
-  --description "echo the products it receives" \
-  --inputs '[{"name":"products","type":"array","required":false,"description":"product codes"}]' |
-  json "d.get('tool_id') or (d.get('success_ids') or [''])[0]") || fail "create function"
-RESULT=$(cli function debug "$TOOL" --toolbox "$BOX" --body '{"products":["A","B","C"]}') || fail "debug function"
-if [ "$SANDBOX" = on ]; then
-  count=$(json "(d['body'].get('result') or {}).get('count')" <<<"$RESULT")
-  [ "$count" = 3 ] || fail "function returned count=$count: ${RESULT:0:400}"
-else
-  grep -q 'without a function executor' <<<"$RESULT" || fail "function without executor: ${RESULT:0:400}"
-fi
-
-step "Skill"
-mkdir -p "$WORK/skill"
-cp -R test/smoke/skill/mini-smoke "$WORK/skill/$TAG"
-sed -i.bak "s/^name: mini-smoke$/name: $TAG/" "$WORK/skill/$TAG/SKILL.md" && rm "$WORK/skill/$TAG/SKILL.md.bak"
-SKILL=$(cli skill register "$WORK/skill/$TAG" | json "d.get('skill_id') or d.get('id')") || fail "register skill"
-cli skill set-status "$SKILL" published >/dev/null || fail "publish skill"
-# The file link the execution factory hands out: studio's browser opens it.
-LINK=$(cli skill content "$SKILL" | json "d['url']") || fail "skill content"
-curl -fs "$LINK" | grep -q "^name: $TAG$" || fail "skill file link does not open here: $LINK"
-# Context Loader opens the same kind of link from inside the container.
-cli bkn capability attach "$KN" --skill "$SKILL" >/dev/null || fail "attach skill"
-skill_doc() {
-  curl -fs -X POST "$URL/api/agent-retrieval/v1/kn/get_skill_content" \
-    -H "Authorization: Bearer $BKN_TOKEN" -H 'Content-Type: application/json' \
-    -d "{\"kn_id\":\"$KN\",\"skill_id\":\"$SKILL\"}" | json "d['content']"
-}
-DOC=$(retry skill_doc) || fail "skill content through Context Loader"
-grep -q "^name: $TAG$" <<<"$DOC" || fail "Context Loader read: ${DOC:0:300}"
-RESULT=$(curl -fs -X POST "$URL/api/agent-operator-integration/v1/skills/$SKILL/execute" \
-  -H "Authorization: Bearer $BKN_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"entry_shell":"sh scripts/hello.sh","timeout":60}') || fail "execute skill"
-if [ "$SANDBOX" = on ]; then
-  grep -q 'pandas' <<<"$RESULT" || fail "skill script: ${RESULT:0:400}"
-else
-  grep -q 'without a function executor' <<<"$RESULT" || fail "skill without executor: ${RESULT:0:400}"
-fi
-
-echo "smoke test passed (sandbox $SANDBOX)"
+echo "smoke test passed"
