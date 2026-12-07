@@ -15,7 +15,6 @@ import (
 	"time"
 
 	bknapp "github.com/openbkn-ai/bkn-foundry/adp/bkn/bkn-backend/server/app"
-	oqapp "github.com/openbkn-ai/bkn-foundry/adp/bkn/ontology-query/server/app"
 	clapp "github.com/openbkn-ai/bkn-foundry/adp/context-loader/agent-retrieval/server/app"
 	safeapp "github.com/openbkn-ai/bkn-foundry/bkn-safe/server/app"
 	vegaapp "github.com/openbkn-ai/bkn-foundry/vega/vega-backend/server/app"
@@ -42,7 +41,6 @@ const (
 // Where the platform services listen, as their configs say.
 var (
 	vegaAddr = env("MINI_VEGA_ADDR", "127.0.0.1:13014")
-	oqAddr   = env("MINI_OQ_ADDR", "127.0.0.1:13018")
 	clAddr   = env("MINI_CL_ADDR", "127.0.0.1:30779")
 	bknAddr  = env("MINI_BKN_ADDR", "127.0.0.1:13015")
 )
@@ -100,7 +98,7 @@ func main() {
 			HydraBin:        env("MINI_HYDRA_BIN", "hydra"),
 			HydraDir:        env("MINI_HYDRA_DIR", "./hydra-data"),
 			Upstreams: safe.Upstreams{
-				BKNBackend: bknAddr, VegaBackend: vegaAddr, OntologyQuery: oqAddr,
+				BKNBackend: bknAddr, VegaBackend: vegaAddr,
 			},
 		}
 		safe.Setenv(cfg)
@@ -146,7 +144,6 @@ func main() {
 	vega, err := vegaapp.Boot(vegaapp.Options{})
 	must(err, "vega boot")
 	bkn := bknapp.Boot(bknapp.Options{})
-	oq := oqapp.Boot(oqapp.Options{})
 	cl, err := clapp.Boot(clapp.Options{})
 	must(err, "context-loader boot")
 
@@ -156,7 +153,6 @@ func main() {
 	}
 	// Vega next: bkn-backend calls it during Run and panics if it is down.
 	start("vega", func() { must(vega.Run(), "vega run") }, vegaAddr)
-	start("ontology-query", oq.Run, oqAddr)
 	start("context-loader", func() { must(cl.Run(), "context-loader run") }, clAddr)
 	start("bkn-backend", bkn.Run, bknAddr)
 
@@ -220,7 +216,6 @@ func insideListeners() map[string]string {
 		traceAddr:        "the trace stand-in",
 		ossAddr:          "the OSS stand-in",
 		vegaAddr:         "vega",
-		oqAddr:           "ontology-query",
 		clAddr:           "context-loader",
 		bknAddr:          "bkn-backend",
 		"127.0.0.1:6379": "Redis", // started by docker/entrypoint.sh

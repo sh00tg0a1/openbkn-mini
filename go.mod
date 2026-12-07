@@ -6,7 +6,6 @@ require (
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/mark3labs/mcp-go v0.57.0
 	github.com/openbkn-ai/bkn-foundry/adp/bkn/bkn-backend/server v0.0.0
-	github.com/openbkn-ai/bkn-foundry/adp/bkn/ontology-query/server v0.0.0
 	github.com/openbkn-ai/bkn-foundry/adp/context-loader/agent-retrieval v0.0.0
 	github.com/openbkn-ai/bkn-foundry/bkn-safe/server v0.0.0-00010101000000-000000000000
 	github.com/openbkn-ai/bkn-foundry/vega/vega-backend/server v0.0.0
@@ -163,7 +162,6 @@ require (
 
 replace (
 	github.com/openbkn-ai/bkn-foundry/adp/bkn/bkn-backend/server => ../bkn-foundry-wt-mini/adp/bkn/bkn-backend/server
-	github.com/openbkn-ai/bkn-foundry/adp/bkn/ontology-query/server => ../bkn-foundry-wt-mini/adp/bkn/ontology-query/server
 	github.com/openbkn-ai/bkn-foundry/adp/context-loader/agent-retrieval => ../bkn-foundry-wt-mini/adp/context-loader/agent-retrieval
 	github.com/openbkn-ai/bkn-foundry/bkn-safe/server => ../bkn-foundry-wt-mini/bkn-safe/server
 	github.com/openbkn-ai/bkn-foundry/comm-go => ../bkn-foundry-wt-mini/comm-go

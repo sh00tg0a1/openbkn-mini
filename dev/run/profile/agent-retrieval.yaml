@@ -24,7 +24,7 @@ oauth:
   admin_protocol: "http"
   admin_prefix: "/admin"
 bkn_backend: {private_protocol: "http", private_host: "127.0.0.1", private_port: 13015}
-ontology_query: {private_protocol: "http", private_host: "127.0.0.1", private_port: 13018}
+ontology_query: {private_protocol: "http", private_host: "127.0.0.1", private_port: 13015}
 vega: {private_protocol: "http", private_host: "127.0.0.1", private_port: 13014}
 data_retrieval: {private_protocol: "http", private_host: "127.0.0.1", private_port: 9100}
 operator_integration: {private_protocol: "http", private_host: "127.0.0.1", private_port: 9000}

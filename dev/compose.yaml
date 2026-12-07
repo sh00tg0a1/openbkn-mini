@@ -43,7 +43,6 @@ services:
       - --service
       - bkn-backend
       - bkn-backend-trace-outbox
-      - ontology-query-trace-outbox
       - vega-backend
   redis:
     image: redis:7

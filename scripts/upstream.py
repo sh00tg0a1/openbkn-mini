@@ -38,7 +38,6 @@ VERBATIM = {
 # Files mini adapted from foundry: bump only reports when the original changed.
 ADAPTED = {
     "dev/run/config/bkn-backend-config.yaml": "adp/bkn/bkn-backend/server/config/bkn-backend-config.yaml",
-    "dev/run/config/ontology-query-config.yaml": "adp/bkn/ontology-query/server/config/ontology-query-config.yaml",
     "dev/run/config/vega-backend-config.yaml": "vega/vega-backend/server/config/vega-backend-config.yaml",
     "dev/run/profile/agent-retrieval.yaml": "adp/context-loader/agent-retrieval/server/infra/config/agent-retrieval.yaml",
     "dev/run/profile/agent-retrieval-secret.yaml":

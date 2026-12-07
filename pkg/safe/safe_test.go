@@ -24,7 +24,7 @@ func testConfig(t *testing.T) Config {
 		Database:        Database{Host: "127.0.0.1", Port: "3306", User: "root", Password: "from-config"},
 		Upstreams: Upstreams{
 			BKNBackend:  "127.0.0.1:13015",
-			VegaBackend: "127.0.0.1:13014", OntologyQuery: "127.0.0.1:13018",
+			VegaBackend: "127.0.0.1:13014",
 		},
 	}
 }
@@ -48,6 +48,8 @@ func TestSetenvKeepsWhatIsAlreadySet(t *testing.T) {
 		"SAFE_HYDRA_ADMIN_URL":          "http://127.0.0.1:4445",
 		"SAFE_HYDRA_BROWSER_PUBLIC_URL": "http://127.0.0.1:8010",
 		"SAFE_BKN_BACKEND_BASE_URL":     "http://127.0.0.1:13015",
+		// bkn-backend serves the ontology-query routes too.
+		"SAFE_ONTOLOGY_QUERY_BASE_URL": "http://127.0.0.1:13015",
 	} {
 		if got := os.Getenv(k); got != want {
 			t.Errorf("%s = %q, want %q", k, got, want)
