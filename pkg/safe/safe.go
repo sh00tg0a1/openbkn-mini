@@ -60,13 +60,15 @@ func DatabaseFrom(path string) (Database, error) {
 // Upstreams are the services bkn-safe asks about the resources it guards.
 type Upstreams struct {
 	BKNBackend, VegaBackend, OntologyQuery string // host:port
+	// ExecutionFactory is set by a build that runs the execution factory.
+	ExecutionFactory string // host:port
 }
 
 // Env returns bkn-safe's settings for mini. bkn-safe reads them from the
 // process environment; a variable already set there wins.
 func Env(cfg Config) map[string]string {
 	redirects, _ := json.Marshal([]string{StudioRedirectURI(cfg.PublicURL)})
-	return map[string]string{
+	env := map[string]string{
 		"SAFE_HTTP_ADDR":     cfg.SafeAddr,
 		"SAFE_SEED_ON_START": "true",
 		"SAFE_DB_TYPE":       "MySQL",
@@ -91,6 +93,10 @@ func Env(cfg Config) map[string]string {
 		"SAFE_LICENSE_SERVER_URL": "",
 		"GIN_MODE":                "release",
 	}
+	if cfg.Upstreams.ExecutionFactory != "" {
+		env["SAFE_EXECUTION_FACTORY_BASE_URL"] = "http://" + cfg.Upstreams.ExecutionFactory
+	}
+	return env
 }
 
 // Setenv applies Env to the process, keeping variables that are already set.

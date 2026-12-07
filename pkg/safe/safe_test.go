@@ -231,3 +231,16 @@ func TestDatabaseFromReadsMinisOwnConfig(t *testing.T) {
 		t.Fatalf("DatabaseFrom(mini's bkn-backend config) = %+v, %v", db, err)
 	}
 }
+
+// bkn-safe asks the execution factory about its resources only in a build that
+// runs it.
+func TestExecutionFactoryUpstreamIsOptional(t *testing.T) {
+	cfg := testConfig(t)
+	if _, set := Env(cfg)["SAFE_EXECUTION_FACTORY_BASE_URL"]; set {
+		t.Error("execution factory URL set although mini does not run it")
+	}
+	cfg.Upstreams.ExecutionFactory = "127.0.0.1:9000"
+	if got := Env(cfg)["SAFE_EXECUTION_FACTORY_BASE_URL"]; got != "http://127.0.0.1:9000" {
+		t.Errorf("execution factory URL = %q", got)
+	}
+}

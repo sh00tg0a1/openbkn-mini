@@ -79,3 +79,25 @@ func TestStudioConfigShowsWhatTheCallerRuns(t *testing.T) {
 		}
 	}
 }
+
+// A build that runs the execution factory gives the local user its
+// permissions and sets studio's switches for it; mini on its own does neither.
+func TestStudioConfigTakesTheCallersPermissionsAndFeatures(t *testing.T) {
+	features := map[string]any{"executionFactoryLab": map[string]any{"function": false}}
+	rt := parseStudioConfig(t, studioConfigJS(Options{
+		Permissions: []string{"execution-factory:tool:view"}, Features: features,
+	}))
+	if !slices.Contains(rt.CurrentUser.Permissions, "execution-factory:tool:view") ||
+		!slices.Contains(rt.CurrentUser.Permissions, "knowledge-network:view") {
+		t.Errorf("permissions = %v, want mini's and the caller's", rt.CurrentUser.Permissions)
+	}
+	if lab, _ := rt.Features["executionFactoryLab"].(map[string]any); lab["function"] != false {
+		t.Errorf("features = %v, want the caller's", rt.Features)
+	}
+	plain := parseStudioConfig(t, studioConfigJS(Options{}))
+	if plain.Features != nil || slices.ContainsFunc(plain.CurrentUser.Permissions, func(p string) bool {
+		return strings.HasPrefix(p, "execution-factory")
+	}) {
+		t.Errorf("mini alone sets features %v or execution factory permissions", plain.Features)
+	}
+}
