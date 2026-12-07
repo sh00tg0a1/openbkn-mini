@@ -44,7 +44,6 @@ services:
       - --service
       - bkn-backend
       - bkn-backend-trace-outbox
-      - ontology-query-trace-outbox
       - vega-backend
       - agent-operator-integration
   mini:
@@ -60,7 +59,7 @@ services:
       # The platform sources mini builds from, pinned to these commits. Set
       # MINI_FOUNDRY_DIR / MINI_STUDIO_SRC to build from local checkouts instead.
       additional_contexts:
-        foundry: ${MINI_FOUNDRY_DIR:-https://github.com/openbkn-ai/bkn-foundry.git#8e69a1a742159ad4ee03205f598e1fb6aa08bbee}
+        foundry: ${MINI_FOUNDRY_DIR:-https://github.com/openbkn-ai/bkn-foundry.git#5d83ccb9f386a3665e3b78bc4dd7e81c02365f85}
         studio: ${MINI_STUDIO_SRC:-https://github.com/openbkn-ai/bkn-studio.git#83985e54013d3785465f994d6a47db0ea14d1895}
     depends_on:
       mariadb: {condition: service_healthy}

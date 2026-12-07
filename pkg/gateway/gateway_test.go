@@ -78,7 +78,7 @@ func TestRoutesOpenOnlyTheServicesPublicAPIs(t *testing.T) {
 			"/api/bkn-backend/v1/knowledge-networks":        "127.0.0.1:13015",
 			"/api/bkn-backend/v2/knowledge-networks":        "127.0.0.1:13015",
 			"/api/ontology-manager/v1/knowledge-networks":   "127.0.0.1:13015",
-			"/api/ontology-query/v1/knowledge-networks/k/x": "127.0.0.1:13018",
+			"/api/ontology-query/v1/knowledge-networks/k/x": "127.0.0.1:13015",
 			"/api/vega-backend/v1/catalogs":                 "127.0.0.1:13014",
 			"/api/agent-retrieval/v1/mcp/":                  "127.0.0.1:30779",
 			"/api/agent-retrieval/v1":                       "127.0.0.1:30779",

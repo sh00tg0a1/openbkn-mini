@@ -46,8 +46,7 @@ mini 由 3 个容器组成，用 docker compose 编排：
 
 | 组成 | 来源 | 说明 |
 |---|---|---|
-| bkn-backend | 平台代码 | 建模、概念索引、Cypher |
-| ontology-query | 平台代码 | 实例查询、关系遍历 |
+| bkn-backend | 平台代码 | 建模、概念索引、Cypher；实例查询、关系遍历（原 ontology-query，已并入） |
 | vega-backend | 平台代码 | 数据目录、发现、索引构建 |
 | Context Loader | 平台代码 | MCP 与检索 |
 | 替身 | 新写 | Hydra、bkn-safe、模型、Trace、消息，见第 4 节 |
@@ -68,7 +67,7 @@ Redis 以子进程运行，只放内存，由 mini 进程拉起与看护。
 1. 设置进程级环境变量（bkn-safe、Trace 等地址指向替身）；
 2. 启动替身与 Redis，等待端口就绪；
 3. 依次调用四个服务的 `Boot`；
-4. 依次调用 `Run`，每个服务在独立的协程中运行，等它的端口就绪后再启动下一个。顺序为 Vega、ontology-query、Context Loader、bkn-backend：bkn-backend 启动时会调用 Vega，Vega 未就绪会导致启动失败；
+4. 依次调用 `Run`，每个服务在独立的协程中运行，等它的端口就绪后再启动下一个。顺序为 Vega、Context Loader、bkn-backend：bkn-backend 启动时会调用 Vega，Vega 未就绪会导致启动失败；
 5. 启动网关；
 6. 收到停止信号后，各服务自行关闭，mini 等待片刻后退出。
 
@@ -196,7 +195,7 @@ Context Loader 的 MCP 业务调用必须带会话编号，编号由 Trace 核�
 | 前缀 | 服务 |
 |---|---|
 | `/api/bkn-backend/` | bkn-backend |
-| `/api/ontology-query/` | ontology-query |
+| `/api/ontology-query/` | bkn-backend |
 | `/api/vega-backend/` | Vega |
 | `/api/agent-retrieval/` | Context Loader（含 MCP `/api/agent-retrieval/v1/mcp/`） |
 | `/api/safe/` | bkn-safe 替身 |

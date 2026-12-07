@@ -47,8 +47,8 @@ const legacyBKN = "/api/ontology-manager/"
 func Routes(safe bool) []Route {
 	var routes []Route
 	for _, set := range [][]Route{
-		Public("127.0.0.1:13015", "/api/bkn-backend/v1", "/api/bkn-backend/v2", legacyBKN+"v1", legacyBKN+"v2"),
-		Public("127.0.0.1:13018", "/api/ontology-query/v1", "/api/ontology-query/v2"),
+		Public("127.0.0.1:13015", "/api/bkn-backend/v1", "/api/bkn-backend/v2", legacyBKN+"v1", legacyBKN+"v2",
+			"/api/ontology-query/v1", "/api/ontology-query/v2"),
 		Public("127.0.0.1:13014", "/api/vega-backend/v1"),
 		Public("127.0.0.1:30779", "/api/agent-retrieval/v1"),
 		Public("127.0.0.1:9000", "/api/agent-operator-integration/v1", "/api/capabilities-lab/v1"),

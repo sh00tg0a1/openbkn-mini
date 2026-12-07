@@ -5,7 +5,6 @@ go 1.26.0
 require (
 	github.com/go-sql-driver/mysql v1.10.1
 	github.com/openbkn-ai/bkn-foundry/adp/bkn/bkn-backend/server v0.0.0
-	github.com/openbkn-ai/bkn-foundry/adp/bkn/ontology-query/server v0.0.0
 	github.com/openbkn-ai/bkn-foundry/adp/context-loader/agent-retrieval v0.0.0
 	github.com/openbkn-ai/bkn-foundry/adp/execution-factory/operator-integration v0.0.0
 	github.com/openbkn-ai/bkn-foundry/bkn-safe/server v0.0.0-00010101000000-000000000000
@@ -178,7 +177,6 @@ require (
 
 replace (
 	github.com/openbkn-ai/bkn-foundry/adp/bkn/bkn-backend/server => ../bkn-foundry-wt-mini/adp/bkn/bkn-backend/server
-	github.com/openbkn-ai/bkn-foundry/adp/bkn/ontology-query/server => ../bkn-foundry-wt-mini/adp/bkn/ontology-query/server
 	github.com/openbkn-ai/bkn-foundry/adp/context-loader/agent-retrieval => ../bkn-foundry-wt-mini/adp/context-loader/agent-retrieval
 	github.com/openbkn-ai/bkn-foundry/adp/execution-factory/operator-integration => ../bkn-foundry-wt-mini/adp/execution-factory/operator-integration
 	github.com/openbkn-ai/bkn-foundry/bkn-safe/server => ../bkn-foundry-wt-mini/bkn-safe/server
