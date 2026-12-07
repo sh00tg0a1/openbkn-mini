@@ -58,10 +58,15 @@ func newFakeExecutor(t *testing.T) *fakeExecutor {
 	return e
 }
 
+// newTestSandbox runs the stand-in as mini without sign-in does.
 func newTestSandbox(t *testing.T) (*httptest.Server, *fakeExecutor, string) {
+	return newTestSandboxSignIn(t, false)
+}
+
+func newTestSandboxSignIn(t *testing.T, signIn bool) (*httptest.Server, *fakeExecutor, string) {
 	exec := newFakeExecutor(t)
 	workspace := t.TempDir()
-	cp := httptest.NewServer(newSandbox(SandboxConfig{ExecutorURL: exec.srv.URL, Workspace: workspace}))
+	cp := httptest.NewServer(newSandbox(SandboxConfig{ExecutorURL: exec.srv.URL, Workspace: workspace, noSignIn: !signIn}))
 	t.Cleanup(cp.Close)
 	exec.cpURL = cp.URL
 	return cp, exec, workspace
@@ -139,6 +144,28 @@ func TestSandboxExecuteSync(t *testing.T) {
 	}
 	if sent["working_directory"] != "sessions/sess_aoi_0/skills/s1" {
 		t.Fatalf("working_directory = %v", sent["working_directory"])
+	}
+}
+
+// With sign-in, code runs with the caller's token, or with none when Execution
+// Factory left it blank (forward_credential false): never with a placeholder.
+func TestSandboxExecuteWithSignInKeepsTheTokenItGets(t *testing.T) {
+	cp, exec, _ := newTestSandboxSignIn(t, true)
+	exec.result = func(map[string]any) map[string]any {
+		return map[string]any{"status": "success", "stdout": "", "stderr": "", "exit_code": 0}
+	}
+	do(t, "POST", cp.URL+"/api/v1/sessions", map[string]any{"id": "s", "timeout": 60})
+	for i, token := range []string{"", "Bearer caller"} {
+		code, out := do(t, "POST", cp.URL+"/api/v1/executions/sessions/s/execute-sync", map[string]any{
+			"code": "def handler(event): return {}", "language": "python", "timeout": 10,
+			"env_vars": map[string]any{"BKN_TOKEN": token},
+		})
+		if code != 200 || out["status"] != "completed" {
+			t.Fatalf("execute = %d %v", code, out)
+		}
+		if got := exec.executed[i]["env_vars"].(map[string]any)["BKN_TOKEN"]; got != token {
+			t.Errorf("BKN_TOKEN %q reached the executor as %q", token, got)
+		}
 	}
 }
 

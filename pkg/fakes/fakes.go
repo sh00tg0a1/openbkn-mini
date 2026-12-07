@@ -41,12 +41,14 @@ type Config struct {
 // Start launches every fake in its own goroutine. A fake with no address is
 // not started.
 func Start(cfg Config) error {
+	sandbox := cfg.Sandbox
+	sandbox.noSignIn = cfg.SafeAddr != ""
 	servers := map[string]http.Handler{
 		cfg.HydraAddr:   logged("hydra", newHydra()),
 		cfg.ModelAddr:   logged("model", newModel(cfg.Models, cfg.DirectModels)),
 		cfg.NSQAddr:     logged("nsq", newNSQ()),
 		cfg.TraceAddr:   logged("trace", newTrace()),
-		cfg.SandboxAddr: logged("sandbox", newSandbox(cfg.Sandbox)),
+		cfg.SandboxAddr: logged("sandbox", newSandbox(sandbox)),
 		cfg.OSSAddr:     logged("oss", newOSS(cfg.OSSDir, cfg.PublicURL)),
 	}
 	if cfg.SafeAddr != "" {

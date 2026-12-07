@@ -24,6 +24,10 @@ import (
 type SandboxConfig struct {
 	ExecutorURL string // e.g. http://127.0.0.1:8080
 	Workspace   string // the executor's WORKSPACE_PATH
+
+	// noSignIn is set by Start when mini runs the bkn-safe stand-in, which
+	// takes any token: code with none then gets a placeholder.
+	noSignIn bool
 }
 
 const (

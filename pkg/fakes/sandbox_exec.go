@@ -276,8 +276,11 @@ func (s *sandbox) executeSync(w http.ResponseWriter, r *http.Request) {
 	for k, v := range req.EnvVars {
 		env[k] = fmt.Sprint(v)
 	}
-	// mini has no sign-in: give in-sandbox SDK calls a token the stand-ins accept.
-	if env["BKN_TOKEN"] == "" {
+	// Without sign-in, give in-sandbox SDK calls a token the stand-ins accept.
+	// With it, a blank token stays blank: Execution Factory blanks it on
+	// purpose for code that must run with no credential (forward_credential
+	// false, as a what-if's model runs).
+	if s.cfg.noSignIn && env["BKN_TOKEN"] == "" {
 		env["BKN_TOKEN"] = "mini"
 	}
 	event := req.Event
