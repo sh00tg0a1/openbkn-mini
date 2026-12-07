@@ -59,7 +59,7 @@ func DatabaseFrom(path string) (Database, error) {
 
 // Upstreams are the services bkn-safe asks about the resources it guards.
 type Upstreams struct {
-	BKNBackend, ExecutionFactory, VegaBackend string // host:port
+	BKNBackend, VegaBackend string // host:port
 }
 
 // Env returns bkn-safe's settings for mini. bkn-safe reads them from the
@@ -83,9 +83,8 @@ func Env(cfg Config) map[string]string {
 		// MCP clients register themselves and sign the user in.
 		"SAFE_OAUTH_DYNAMIC_REGISTRATION_ENABLED": "true",
 
-		"SAFE_BKN_BACKEND_BASE_URL":       "http://" + cfg.Upstreams.BKNBackend,
-		"SAFE_EXECUTION_FACTORY_BASE_URL": "http://" + cfg.Upstreams.ExecutionFactory,
-		"SAFE_VEGA_BACKEND_BASE_URL":      "http://" + cfg.Upstreams.VegaBackend,
+		"SAFE_BKN_BACKEND_BASE_URL":  "http://" + cfg.Upstreams.BKNBackend,
+		"SAFE_VEGA_BACKEND_BASE_URL": "http://" + cfg.Upstreams.VegaBackend,
 		// bkn-backend serves the ontology-query routes too.
 		"SAFE_ONTOLOGY_QUERY_BASE_URL": "http://" + cfg.Upstreams.BKNBackend,
 

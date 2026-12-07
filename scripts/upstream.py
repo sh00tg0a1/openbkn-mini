@@ -28,7 +28,6 @@ STUDIO_URL = "https://github.com/openbkn-ai/bkn-studio"
 # Platform images built from bkn-foundry that mini pins (GHCR, public).
 IMAGES = {
     "MIGRATOR_IMAGE": "core-data-migrator",
-    "SANDBOX_IMAGE": "sandbox-template-python-basic",
 }
 
 # Files mini copies from foundry unchanged: bump syncs them.
@@ -40,11 +39,6 @@ VERBATIM = {
 ADAPTED = {
     "dev/run/config/bkn-backend-config.yaml": "adp/bkn/bkn-backend/server/config/bkn-backend-config.yaml",
     "dev/run/config/vega-backend-config.yaml": "vega/vega-backend/server/config/vega-backend-config.yaml",
-    "dev/run/profile/agent-operator-integration.yaml":
-        "adp/execution-factory/operator-integration/server/infra/config/agent-operator-integration.yaml",
-    "dev/run/profile/agent-operator-integration-secret.yaml":
-        "adp/execution-factory/operator-integration/server/infra/config/agent-operator-integration-secret.yaml",
-    "dev/run/profile/mq_config.yaml": "adp/execution-factory/operator-integration/server/infra/config/mq_config.yaml",
     "dev/run/profile/agent-retrieval.yaml": "adp/context-loader/agent-retrieval/server/infra/config/agent-retrieval.yaml",
     "dev/run/profile/agent-retrieval-secret.yaml":
         "adp/context-loader/agent-retrieval/server/infra/config/agent-retrieval-secret.yaml",
@@ -65,7 +59,6 @@ PIN_PATTERNS = {
     "FOUNDRY": r"bkn-foundry\.git#([0-9a-f]{40})",
     "STUDIO": r"bkn-studio\.git#([0-9a-f]{40})",
     "MIGRATOR_IMAGE": r"ghcr\.io/openbkn-ai/core-data-migrator:(\S+)",
-    "SANDBOX_IMAGE": r"ghcr\.io/openbkn-ai/sandbox-template-python-basic:(\S+)",
 }
 
 MAIN_TAG = re.compile(r"^\d+\.\d+\.\d+-main\.(\d{14})\.sha([0-9a-f]{7,40})$")
@@ -174,7 +167,7 @@ def bump(foundry_commit, studio_commit, report_path):
     subprocess.run(["go", "mod", "tidy"], cwd=ROOT, check=True)
 
     lines = ["Moves openbkn mini to newer upstream versions. The build and the smoke test "
-             "(`scripts/smoke.sh`, with and without the sandbox) passed on them.", ""]
+             "(`scripts/smoke.sh`) passed on them.", ""]
     lines += ["| | from | to |", "|---|---|---|"]
     for key, url in (("FOUNDRY", FOUNDRY_URL), ("STUDIO", STUDIO_URL)):
         repo = foundry if key == "FOUNDRY" else studio

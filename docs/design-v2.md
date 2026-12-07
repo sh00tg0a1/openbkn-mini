@@ -21,7 +21,7 @@ openbkn mini 是给开发者在自己机器上使用的 OpenBKN。它保留建�
 | Context Loader（MCP），供外部 Agent 使用 | BKN Agent 对话 |
 | studio 界面（建模与查询相关页面） | BKN Trace、模型工厂 |
 
-不包含的执行工厂与 BKN Agent 留到第二期；第 11 节说明原因。
+执行工厂（连同沙箱）属于专业版，mini 不再包含；BKN Agent 留到第二期。第 11 节说明原因。
 
 ### 1.2 原则
 

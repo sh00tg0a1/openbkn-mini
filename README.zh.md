@@ -3,20 +3,14 @@
 [English](README.md)
 
 开发者本机用的 OpenBKN：建模、数据接入（Vega）、查询（含 Cypher）、检索（Context Loader MCP）、
-行动、执行工厂（API / MCP / Skill / 函数）。不含指标、Trace、BKN Agent。默认免登录，所有人都是管理员；也可以打开平台自己的登录与权限（见下文）。
+行动。执行工厂（函数、Skill 脚本、API 和 MCP 工具）及其所需的沙箱属于专业版，mini 不含；也不含指标、Trace、BKN Agent。默认免登录，所有人都是管理员；也可以打开平台自己的登录与权限（见下文）。
 
 平台本身来自 [OpenBKN](https://github.com/openbkn-ai)：后端服务是
 [bkn-foundry](https://github.com/openbkn-ai/bkn-foundry)，页面是
 [bkn-studio](https://github.com/openbkn-ai/bkn-studio)。mini 用它们的源码构建，不改其中的代码。
 
-一个容器里，平台的 5 个 Go 服务、mini 不运行的那些服务的替身、网关和 studio 页面跑在同一个进程里，
-旁边是 Redis 和平台的函数执行器；另外两个容器是 MariaDB 和 OpenSearch。
-
-函数和 Skill 脚本由平台自己的执行器运行，但没有社区版那样每个会话一个容器：它们共用 mini 容器里的
-一个 Python 环境，和容器之间没有隔离。镜像以平台的沙箱模板镜像为底座，所以比较大（约 1.7 GB）。
-用不到函数和 Skill 脚本的话，可以不装沙箱，见下文。
-设置 `MINI_EXECUTOR=external`（再配上 `MINI_EXECUTOR_URL` 和 `MINI_SANDBOX_ADDR`）可以把执行器放到单独的
-容器里；这里的 compose 文件没有这样配置。
+一个容器里，平台的 4 个 Go 服务、mini 不运行的那些服务的替身、网关和 studio 页面跑在同一个进程里，
+旁边是 Redis；另外两个容器是 MariaDB 和 OpenSearch。
 
 ## 启动
 
@@ -39,18 +33,8 @@ docker compose up -d
 open http://127.0.0.1:8010/studio/
 ```
 
-容器里也监听同一个端口，所以 mini 给出的链接（Skill 文件）在哪儿都能打开。容器里有几个端口已被占用
-（包括 8080、9000），选到它们时 mini 启动就会报错，并说明被谁占用。
-
-## 不装沙箱（可选）
-
-```bash
-echo 'MINI_SANDBOX=off' >> .env      # 和 compose.yaml 同目录的 .env，不是 data/.env
-docker compose up -d --build
-```
-
-镜像不带函数执行器，小很多（约 310 MB）。函数和 Skill 脚本不运行（调试和调用都会失败），
-页面上的函数入口和沙箱运行时管理也随之隐藏；其余功能不受影响。删掉这一行再 `up -d --build` 就装回来。
+容器里也监听同一个端口，所以 mini 给出的链接在哪儿都能打开。容器里有几个端口已被占用
+（包括 13015），选到它们时 mini 启动就会报错，并说明被谁占用。
 
 ## 登录与权限（可选）
 
@@ -98,22 +82,21 @@ docker compose restart mini
 
 | 路径 | 内容 |
 |---|---|
-| `cmd/mini` | 入口：依次启动替身、5 个服务、网关 |
+| `cmd/mini` | 入口：依次启动替身、4 个服务、网关 |
 | `pkg/safe` | `MINI_SAFE=on` 时用：bkn-safe 的配置与数据库、Hydra 进程、OAuth 客户端 |
 | `pkg/gateway` | 统一入口 8000：只转发各服务的公开接口（与平台 ingress 开放的一致，内部接口不对外），托管 studio，生成 config.js |
-| `pkg/fakes` | 替身：bkn-safe、Hydra、模型工厂、Trace、沙箱控制面（后面接函数执行器）、OSS、NSQ |
+| `pkg/fakes` | 替身：bkn-safe、Hydra、模型工厂、Trace、OSS、NSQ |
 | `pkg/forward` | 容器里把 127.0.0.1 上的数据库、OpenSearch 端口转到 compose 服务 |
 | `docker/` | 镜像、启动脚本、迁移工具的连接配置 |
 | `dev/` | 在本机直接跑 mini 用：依赖服务的 compose 文件和运行目录（配置） |
-| `scripts/smoke.sh` | 对运行中的 mini 做冒烟测试：数据源、建网、查询、Cypher、MCP、函数、Skill |
+| `scripts/smoke.sh` | 对运行中的 mini 做冒烟测试：数据源、建网、查询、Cypher、MCP |
 | `scripts/upstream.py` | 读取和更新固定的上游版本 |
 | `data/` | 你自己的文件：models.json、.env、上传的文件（不进 git） |
 
 ## 版本与自动跟踪
 
-`compose.yaml` 固定了 bkn-foundry、bkn-studio 的提交，以及由该 foundry 提交构建的平台镜像（迁移工具、
-沙箱模板）。GitHub Actions 每晚（`.github/workflows/track-upstream.yml`）把它们更新到两个仓库 `main`
-的最新提交，构建 mini，带沙箱和不带沙箱各跑一遍 `scripts/smoke.sh`（第二遍用 8010 端口），再打开登录跑一遍，通过后直接
+`compose.yaml` 固定了 bkn-foundry、bkn-studio 的提交，以及由该 foundry 提交构建的平台镜像（迁移工具）。GitHub Actions 每晚（`.github/workflows/track-upstream.yml`）把它们更新到两个仓库 `main`
+的最新提交，构建 mini，跑一遍 `scripts/smoke.sh`，再打开登录（用 8010 端口）跑一遍，通过后直接
 提交到 `main`。如果 mini 改编过的 foundry 配置文件，或 `config.js` 依赖的 studio 代码有变化，提交说明里会
 列出来。失败则开 issue。也可以手动触发，指定别的分支或提交。
 

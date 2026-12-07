@@ -103,7 +103,7 @@ func TestDirectModelLookups(t *testing.T) {
 	if rec, _ := call(t, h, "GET", "/api/private/mf-model-manager/v1/small-model/get_by_name?model_name=nope", nil); rec.Code != 404 {
 		t.Fatalf("unknown name status = %d, want 404", rec.Code)
 	}
-	// The execution factory's fallback asks for model_name=embedding (a substring).
+	// A client's fallback asks for model_name=embedding (a substring).
 	_, list := call(t, h, "GET", "/api/private/mf-model-manager/v1/small-model/list?model_name=embedding&model_type=embedding", nil)
 	if list["count"] != float64(1) {
 		t.Fatalf("list = %v", list)
@@ -164,7 +164,7 @@ func TestDirectChat(t *testing.T) {
 	p := newProvider(t)
 	h := newModel(ModelUpstream{}, writeModels(t, p.srv.URL, "", "/v1/rerank"))
 
-	// The execution factory sends every field, zero values included.
+	// A client sends every field, zero values included.
 	rec, out := call(t, h, "POST", "/api/private/mf-model-api/v1/chat/completions", map[string]any{
 		"model": "", "model_id": "", "messages": []any{map[string]any{"role": "user", "content": "hi"}},
 		"stream": false, "top_k": 0, "top_p": 0, "max_tokens": 0, "temperature": 0,

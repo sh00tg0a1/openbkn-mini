@@ -1,5 +1,7 @@
 # openbkn mini 设计
 
+> 本文是早期版本。其中的执行工厂、沙箱替身和函数执行器已从 mini 移除（执行工厂属于专业版），以 design-v2.md 为准。
+
 ## 1. 目标
 
 openbkn mini 是给开发者在自己机器上使用的 OpenBKN。它包含平台的核心功能，去掉认证与权限，用一个脚本在 Docker 上启动，不需要 Kubernetes。
