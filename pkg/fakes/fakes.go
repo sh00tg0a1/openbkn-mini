@@ -28,8 +28,6 @@ type Config struct {
 	ModelAddr    string        // mf-model-api and mf-model-manager
 	NSQAddr      string        // nsqd HTTP publish
 	TraceAddr    string        // BKN Trace core
-	SandboxAddr  string        // sandbox control plane
-	Sandbox      SandboxConfig // the function executor behind it
 	OSSAddr      string        // oss-gateway-backend
 	OSSDir       string        // where the OSS fake keeps files
 	PublicURL    string        // how clients reach mini (the gateway), for OSS download links
@@ -41,15 +39,12 @@ type Config struct {
 // Start launches every fake in its own goroutine. A fake with no address is
 // not started.
 func Start(cfg Config) error {
-	sandbox := cfg.Sandbox
-	sandbox.noSignIn = cfg.SafeAddr != ""
 	servers := map[string]http.Handler{
-		cfg.HydraAddr:   logged("hydra", newHydra()),
-		cfg.ModelAddr:   logged("model", newModel(cfg.Models, cfg.DirectModels)),
-		cfg.NSQAddr:     logged("nsq", newNSQ()),
-		cfg.TraceAddr:   logged("trace", newTrace()),
-		cfg.SandboxAddr: logged("sandbox", newSandbox(sandbox)),
-		cfg.OSSAddr:     logged("oss", newOSS(cfg.OSSDir, cfg.PublicURL)),
+		cfg.HydraAddr: logged("hydra", newHydra()),
+		cfg.ModelAddr: logged("model", newModel(cfg.Models, cfg.DirectModels)),
+		cfg.NSQAddr:   logged("nsq", newNSQ()),
+		cfg.TraceAddr: logged("trace", newTrace()),
+		cfg.OSSAddr:   logged("oss", newOSS(cfg.OSSDir, cfg.PublicURL)),
 	}
 	if cfg.SafeAddr != "" {
 		reg, err := loadRegistry(cfg.RegistryFile)

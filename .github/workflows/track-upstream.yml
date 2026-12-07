@@ -1,5 +1,5 @@
 # Moves openbkn mini to the newest bkn-foundry and bkn-studio: builds it, runs
-# the smoke test with and without the sandbox and with sign-in, and commits the new versions to
+# the smoke test without and with sign-in, and commits the new versions to
 # main. A failure opens an issue (or comments on the open one) instead.
 name: Track upstream
 
@@ -109,28 +109,17 @@ jobs:
           sudo sysctl -w vm.max_map_count=262144
           npm install -g @openbkn/bkn-sdk
 
-      - name: Smoke test with the sandbox
+      - name: Smoke test
         if: steps.pick.outputs.changed == 'true'
         working-directory: openbkn-mini
         run: |
           docker compose up -d --build
           scripts/smoke.sh
 
-      - name: Smoke test without the sandbox, on another port
-        if: steps.pick.outputs.changed == 'true'
-        working-directory: openbkn-mini
-        env:
-          MINI_SANDBOX: "off"
-          MINI_PORT: "8010"
-        run: |
-          docker compose up -d --build mini
-          scripts/smoke.sh
-
       - name: Smoke test with sign-in (the platform's bkn-safe and Hydra)
         if: steps.pick.outputs.changed == 'true'
         working-directory: openbkn-mini
         env:
-          MINI_SANDBOX: "off"
           MINI_PORT: "8010"
           MINI_SAFE: "on"
           MINI_PASSWORD: mini-smoke-password

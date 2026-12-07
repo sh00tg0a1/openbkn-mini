@@ -3,8 +3,9 @@
 [中文](README.zh.md)
 
 OpenBKN for a developer's machine: modeling, data access (Vega), queries including Cypher, search
-(Context Loader MCP), actions, and the execution factory (API / MCP / Skill / Function). Metrics,
-Trace and BKN Agent are not included. By default there is no sign-in and everyone is the
+(Context Loader MCP), actions. The execution factory (Functions, Skill scripts, API and MCP tools) and
+the sandbox it needs are in the Professional edition, not in mini; neither are Metrics,
+Trace and BKN Agent. By default there is no sign-in and everyone is the
 administrator; the platform's own sign-in and permissions can be turned on (below).
 
 The platform itself is [OpenBKN](https://github.com/openbkn-ai): the backend services are
@@ -12,16 +13,9 @@ The platform itself is [OpenBKN](https://github.com/openbkn-ai): the backend ser
 [bkn-studio](https://github.com/openbkn-ai/bkn-studio). mini builds them from source without
 changing their code.
 
-One container runs the five platform Go services, stand-ins for the services mini does not run,
-the gateway and the studio pages in one process, next to Redis and the platform's function
-executor. The other two containers are MariaDB and OpenSearch.
-
-Functions and Skill scripts run in the platform's own executor, but without the community
-edition's per-session containers: they share one Python environment in the mini container and are
-not isolated from it. The image is built on the platform's sandbox template image, so it is large
-(about 1.7 GB). If you do not need Functions or Skill scripts, leave the sandbox out (below).
-`MINI_EXECUTOR=external` (with `MINI_EXECUTOR_URL` and `MINI_SANDBOX_ADDR`) runs the executor in a
-container of its own instead; the compose file here does not set that up.
+One container runs the four platform Go services, stand-ins for the services mini does not run,
+the gateway and the studio pages in one process, next to Redis. The other two containers are
+MariaDB and OpenSearch.
 
 ## Start
 
@@ -44,21 +38,9 @@ docker compose up -d
 open http://127.0.0.1:8010/studio/
 ```
 
-mini listens on that port inside the container as well, so the links it hands out (Skill files)
-work everywhere. A few ports are taken inside the container (8080 and 9000 among them); mini
+mini listens on that port inside the container as well, so the links it hands out
+work everywhere. A few ports are taken inside the container (13015 among them); mini
 refuses those at startup and says which part uses the port.
-
-## Without the sandbox (optional)
-
-```bash
-echo 'MINI_SANDBOX=off' >> .env      # the .env next to compose.yaml, not data/.env
-docker compose up -d --build
-```
-
-The image then has no function executor and is much smaller (about 310 MB). Functions and Skill
-scripts do not run (debugging and calls fail), and studio hides the function entries and the
-sandbox runtime page; everything else works as before. Remove the line and run
-`up -d --build` again to bring the sandbox back.
 
 ## Sign-in and permissions (optional)
 
@@ -111,23 +93,23 @@ knowledge network concepts.
 
 | Path | Contents |
 |---|---|
-| `cmd/mini` | Entry point: stand-ins, then the five services, then the gateway |
+| `cmd/mini` | Entry point: stand-ins, then the four services, then the gateway |
 | `pkg/safe` | For `MINI_SAFE=on`: bkn-safe's settings and database, the Hydra process, the OAuth clients |
 | `pkg/gateway` | The single entry on port 8000: routes the services' public APIs (what the platform's ingress opens; their internal routes stay inside), serves studio, writes config.js |
-| `pkg/fakes` | Stand-ins: bkn-safe, Hydra, model factory, Trace, the sandbox control plane (in front of the function executor), OSS, NSQ |
+| `pkg/fakes` | Stand-ins: bkn-safe, Hydra, model factory, Trace, OSS, NSQ |
 | `pkg/forward` | In the container, relays the 127.0.0.1 database and OpenSearch ports to the compose services |
 | `docker/` | Image, entry script and the migration tool's connection settings |
 | `dev/` | For running mini directly on the host: a compose file for its dependencies and the run directory (configs) |
-| `scripts/smoke.sh` | Smoke test against a running mini: data source, network, query, Cypher, MCP, Function, Skill |
+| `scripts/smoke.sh` | Smoke test against a running mini: data source, network, query, Cypher, MCP |
 | `scripts/upstream.py` | The pinned upstream versions, and moving them forward |
 | `data/` | Your files: models.json, .env and uploaded files (not in git) |
 
 ## Versions and tracking
 
 `compose.yaml` pins the bkn-foundry and bkn-studio commits and the platform images built from that
-foundry commit (the migration tool and the sandbox template). Every night a GitHub Actions workflow
+foundry commit (the migration tool). Every night a GitHub Actions workflow
 (`.github/workflows/track-upstream.yml`) moves the pins to the newest `main` of both, builds mini,
-runs `scripts/smoke.sh` with and without the sandbox (the second run on port 8010) and once more
+runs `scripts/smoke.sh`, and once more (on port 8010)
 with sign-in turned on, and commits the new pins to `main`. The commit message lists the foundry config files mini keeps adapted copies of
 and the studio code its `config.js` depends on, when those changed. A failure opens an issue
 instead. You can also start the workflow by hand, with other branches or commits.

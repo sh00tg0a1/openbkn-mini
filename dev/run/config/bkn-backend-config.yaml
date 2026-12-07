@@ -29,4 +29,3 @@ depServices:
   mf-model-api: {host: 127.0.0.1, port: 9898, protocol: http}
   ontology-query: {host: 127.0.0.1, port: 13018, protocol: http}
   vega-backend: {host: 127.0.0.1, port: 13014, protocol: http}
-  agent-operator-integration: {host: 127.0.0.1, port: 9000, protocol: http}

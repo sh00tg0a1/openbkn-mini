@@ -25,42 +25,30 @@ func parseStudioConfig(t *testing.T, js string) studioRuntime {
 	return rt
 }
 
-func TestStudioConfigWithSandboxShowsFunctions(t *testing.T) {
-	rt := parseStudioConfig(t, studioConfigJS(Options{Sandbox: true}))
-	if slices.Contains(rt.HiddenNavigation, "functions") {
-		t.Error("functions hidden although an executor runs them")
-	}
-	for _, p := range []string{"execution-factory:function:create", "execution-factory-lab:sandbox-runtime:view"} {
-		if !slices.Contains(rt.CurrentUser.Permissions, p) {
-			t.Errorf("missing permission %s", p)
+func TestStudioConfigHidesTheExecutionFactory(t *testing.T) {
+	for _, safe := range []bool{false, true} {
+		js := studioConfigJS(Options{Safe: safe})
+		rt := parseStudioConfig(t, js)
+		for _, key := range []string{"execution-factory", "execution-factory-lab", "functions", "apis", "mcp", "skills"} {
+			if !slices.Contains(rt.HiddenNavigation, key) {
+				t.Errorf("safe=%v: %s shown although mini does not run the execution factory", safe, key)
+			}
+		}
+		if rt.CurrentUser != nil {
+			for _, p := range rt.CurrentUser.Permissions {
+				if strings.HasPrefix(p, "execution-factory") {
+					t.Errorf("permission %s granted without an execution factory", p)
+				}
+			}
 		}
 	}
-	if rt.Features != nil {
-		t.Errorf("features = %v, want none (studio reads the lab flags from the backend)", rt.Features)
-	}
-}
-
-func TestStudioConfigWithoutSandboxHidesFunctions(t *testing.T) {
-	js := studioConfigJS(Options{})
-	rt := parseStudioConfig(t, js)
-	if !slices.Contains(rt.HiddenNavigation, "functions") {
-		t.Error("functions shown without an executor")
-	}
-	for _, p := range rt.CurrentUser.Permissions {
-		if strings.Contains(p, ":function:") || strings.Contains(p, "sandbox-runtime") {
-			t.Errorf("permission %s granted without an executor", p)
-		}
-	}
-	if !strings.Contains(js, `"function": false`) {
-		t.Error("lab function capability not turned off")
-	}
-	if !strings.Contains(js, "console-user-menu-version") {
+	if !strings.Contains(studioConfigJS(Options{}), "console-user-menu-version") {
 		t.Error("user menu style missing")
 	}
 }
 
 func TestStudioConfigWithSafeLeavesSignInToStudio(t *testing.T) {
-	js := studioConfigJS(Options{Sandbox: true, Safe: true})
+	js := studioConfigJS(Options{Safe: true})
 	rt := parseStudioConfig(t, js)
 	if rt.Mode != "" || rt.CurrentUser != nil {
 		t.Errorf("mode %q, user %v: studio must sign the user in itself", rt.Mode, rt.CurrentUser)
@@ -76,23 +64,10 @@ func TestStudioConfigWithSafeLeavesSignInToStudio(t *testing.T) {
 			t.Errorf("%s shown although mini does not run it", key)
 		}
 	}
-	if slices.Contains(rt.HiddenNavigation, "functions") {
-		t.Error("functions hidden although an executor runs them")
-	}
-}
-
-func TestStudioConfigWithSafeAndNoSandboxHidesFunctions(t *testing.T) {
-	js := studioConfigJS(Options{Safe: true})
-	if rt := parseStudioConfig(t, js); !slices.Contains(rt.HiddenNavigation, "functions") {
-		t.Error("functions shown without an executor")
-	}
-	if !strings.Contains(js, `"function": false`) {
-		t.Error("lab function capability not turned off")
-	}
 }
 
 func TestStudioConfigShowsWhatTheCallerRuns(t *testing.T) {
-	rt := parseStudioConfig(t, studioConfigJS(Options{Safe: true, Sandbox: true, Shown: []string{"bkn-project", "observability"}}))
+	rt := parseStudioConfig(t, studioConfigJS(Options{Safe: true, Shown: []string{"bkn-project", "observability"}}))
 	for _, key := range []string{"bkn-project", "observability"} {
 		if slices.Contains(rt.HiddenNavigation, key) {
 			t.Errorf("%s hidden although the caller runs it", key)

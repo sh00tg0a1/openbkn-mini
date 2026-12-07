@@ -51,7 +51,6 @@ func Routes(safe bool) []Route {
 		Public("127.0.0.1:13018", "/api/ontology-query/v1", "/api/ontology-query/v2"),
 		Public("127.0.0.1:13014", "/api/vega-backend/v1"),
 		Public("127.0.0.1:30779", "/api/agent-retrieval/v1"),
-		Public("127.0.0.1:9000", "/api/agent-operator-integration/v1", "/api/capabilities-lab/v1"),
 		// The model factory, as the platform opens it: the whole service.
 		Public("127.0.0.1:9898", "/api/mf-model-api", "/api/mf-model-manager"),
 		{{"/mini-oss/", "127.0.0.1:8095"}},
@@ -106,10 +105,6 @@ var hydraPaths = []string{
 
 // Options are what the gateway needs to know about how mini runs.
 type Options struct {
-	// Sandbox is true when a function executor runs Function and Skill code.
-	// Studio then shows functions and the sandbox runtime page, as the
-	// community edition does.
-	Sandbox bool
 	// Safe is true when mini runs the platform's sign-in and permissions.
 	// Studio then signs the user in and asks bkn-safe what they may do.
 	Safe bool
@@ -123,9 +118,8 @@ type Options struct {
 //
 // The services listen on loopback, and an MCP server there refuses a request
 // whose Host is not loopback (mcp-go's DNS rebinding protection): every MCP
-// client that reaches mini by another name, a sandbox calling Context Loader
-// back through sandbox-gate among them. The gateway is what the clients reach
-// and the services take a token, not the address, as proof of who calls; so
+// client that reaches mini by another name. The gateway is what the clients
+// reach and the services take a token, not the address, as proof of who calls; so
 // an MCP endpoint is given its own address as Host, and the one the client
 // used in X-Forwarded-Host (unless a proxy in front of mini set it), where an
 // MCP server that names itself to the client looks. Other requests go on as
