@@ -119,13 +119,47 @@ type Options struct {
 	Shown []string
 }
 
+// forward sends a request to the in-process service at upstream (host:port).
+//
+// The services listen on loopback, and an MCP server there refuses a request
+// whose Host is not loopback (mcp-go's DNS rebinding protection): every MCP
+// client that reaches mini by another name, a sandbox calling Context Loader
+// back through sandbox-gate among them. The gateway is what the clients reach
+// and the services take a token, not the address, as proof of who calls; so
+// an MCP endpoint is given its own address as Host, and the one the client
+// used in X-Forwarded-Host (unless a proxy in front of mini set it), where an
+// MCP server that names itself to the client looks. Other requests go on as
+// they came.
+func forward(upstream string) http.Handler {
+	proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: upstream})
+	proxy.FlushInterval = -1 // stream SSE / MCP responses immediately
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if isMCP(req.URL.Path) {
+			if req.Header.Get("X-Forwarded-Host") == "" {
+				req.Header.Set("X-Forwarded-Host", req.Host)
+			}
+			req.Host = upstream
+		}
+		proxy.ServeHTTP(w, req)
+	})
+}
+
+// isMCP says whether path is an MCP endpoint: one of its segments is "mcp", as
+// in /api/agent-retrieval/v1/mcp/ or /api/workshop/v1/mcp.
+func isMCP(path string) bool {
+	for _, segment := range strings.Split(path, "/") {
+		if segment == "mcp" {
+			return true
+		}
+	}
+	return false
+}
+
 // Start serves the gateway on addr in a goroutine.
 func Start(addr string, routes []Route, opts Options) {
 	mux := http.NewServeMux()
 	for _, r := range routes {
-		target := &url.URL{Scheme: "http", Host: r.Upstream}
-		proxy := httputil.NewSingleHostReverseProxy(target)
-		proxy.FlushInterval = -1 // stream SSE / MCP responses immediately
+		proxy := forward(r.Upstream)
 		if strings.HasPrefix(r.Prefix, legacyBKN) {
 			mux.Handle(r.Prefix, http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 				req.URL.Path = "/api/bkn-backend/" + strings.TrimPrefix(req.URL.Path, legacyBKN)
