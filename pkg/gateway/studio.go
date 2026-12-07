@@ -13,6 +13,8 @@ import (
 var hiddenNavigation = []string{
 	"bkn-project", "observability", "experience-agent", "metrics", "graph_explorer",
 	"execution-factory", "execution-factory-lab", "functions", "apis", "mcp", "skills",
+	// The lab's sandbox runtime entry repeats the one under the execution factory.
+	"execution-factory-lab-sandbox-runtime",
 }
 
 // The local user only carries the permissions of the modules mini runs, so
@@ -51,9 +53,10 @@ type studioUser struct {
 type studioRuntime struct {
 	// Hosted mode turns off studio's OAuth gate, for mini without a login.
 	// Left out, studio signs the user in and reads their permissions itself.
-	Mode             string      `json:"mode,omitempty"`
-	HiddenNavigation []string    `json:"hiddenNavigation"`
-	CurrentUser      *studioUser `json:"currentUser,omitempty"`
+	Mode             string         `json:"mode,omitempty"`
+	HiddenNavigation []string       `json:"hiddenNavigation"`
+	Features         map[string]any `json:"features,omitempty"`
+	CurrentUser      *studioUser    `json:"currentUser,omitempty"`
 }
 
 // safeHiddenNavigation are entries that a signed-in administrator's
@@ -73,9 +76,10 @@ func studioConfigJS(opts Options) string {
 			ID:          "266c6a42-6131-4d62-8f39-853e7093701c",
 			Name:        "admin",
 			Roles:       []string{},
-			Permissions: append([]string{}, basePermissions...),
+			Permissions: slices.Concat(basePermissions, opts.Permissions),
 		}
 	}
+	rt.Features = opts.Features
 	rt.HiddenNavigation = slices.DeleteFunc(rt.HiddenNavigation, func(key string) bool {
 		return slices.Contains(opts.Shown, key)
 	})

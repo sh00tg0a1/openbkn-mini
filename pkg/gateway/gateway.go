@@ -112,6 +112,11 @@ type Options struct {
 	// build that also runs their services (an Enterprise mini runs BKN
 	// project and Trace, for example).
 	Shown []string
+	// Permissions are added to the local user's when there is no sign-in,
+	// for the modules such a build runs (the execution factory's, say).
+	Permissions []string
+	// Features are studio feature switches such a build sets.
+	Features map[string]any
 }
 
 // forward sends a request to the in-process service at upstream (host:port).
