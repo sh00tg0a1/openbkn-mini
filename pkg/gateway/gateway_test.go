@@ -84,6 +84,8 @@ func TestRoutesOpenOnlyTheServicesPublicAPIs(t *testing.T) {
 			"/api/agent-retrieval/v1":                       "127.0.0.1:30779",
 			"/api/mf-model-manager/v1/llm/list":             "127.0.0.1:9898",
 			"/api/mf-model-api/v1/chat/completions":         "127.0.0.1:9898",
+			"/api/notify/v1/me/notifications":               notifyUpstream,
+			"/api/notify/v1/me/notifications/summary":       notifyUpstream,
 			"/mini-oss/blob/mini-local/k":                   "127.0.0.1:8095",
 		} {
 			if got := upstreamFor(routes, path); got != want {
@@ -98,6 +100,10 @@ func TestRoutesOpenOnlyTheServicesPublicAPIs(t *testing.T) {
 			"/api/ontology-query/in/v1/knowledge-networks/k/x",
 			"/api/agent-retrieval/in/v1/kn/search",
 			"/api/ontology-manager/in/v1/knowledge-networks",
+			"/api/notify/in/v1/notifications",
+			"/api/notify/in/v1/notifications/close",
+			"/api/notify/v1/../in/v1/notifications",
+			"/api/notify/metrics",
 			"/api/bkn-backend/v1/../in/v1/knowledge-networks",
 			"/api/bkn-backend/v1x",
 		} {
