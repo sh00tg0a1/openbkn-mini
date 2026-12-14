@@ -9,8 +9,11 @@
 [bkn-foundry](https://github.com/openbkn-ai/bkn-foundry)，页面是
 [bkn-studio](https://github.com/openbkn-ai/bkn-studio)。mini 用它们的源码构建，不改其中的代码。
 
-一个容器里，平台的 4 个 Go 服务、mini 不运行的那些服务的替身、网关和 studio 页面跑在同一个进程里，
+一个容器里，平台的 5 个 Go 服务、mini 不运行的那些服务的替身、网关和 studio 页面跑在同一个进程里，
 旁边是 Redis；另外两个容器是 MariaDB 和 OpenSearch。
+
+各服务把站内通知发给 bkn-notify，网关和平台的 Ingress 一样只开放它的用户接口（`/api/notify/v1`）。
+mini 里的 studio 没有权限申请页面，因此 Context Loader 不给出申请链接（`CONTEXT_LOADER_PERMISSION_REQUEST_DISABLED=true`）。
 
 ## 启动
 
@@ -82,7 +85,7 @@ docker compose restart mini
 
 | 路径 | 内容 |
 |---|---|
-| `cmd/mini` | 入口：依次启动替身、4 个服务、网关 |
+| `cmd/mini` | 入口：依次启动替身、5 个服务、网关 |
 | `pkg/safe` | `MINI_SAFE=on` 时用：bkn-safe 的配置与数据库、Hydra 进程、OAuth 客户端 |
 | `pkg/gateway` | 统一入口 8000：只转发各服务的公开接口（与平台 ingress 开放的一致，内部接口不对外），托管 studio，生成 config.js |
 | `pkg/fakes` | 替身：bkn-safe、Hydra、模型工厂、Trace、OSS、NSQ |

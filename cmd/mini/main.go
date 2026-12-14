@@ -2,6 +2,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -16,6 +17,7 @@ import (
 
 	bknapp "github.com/openbkn-ai/bkn-foundry/adp/bkn/bkn-backend/server/app"
 	clapp "github.com/openbkn-ai/bkn-foundry/adp/context-loader/agent-retrieval/server/app"
+	notifyboot "github.com/openbkn-ai/bkn-foundry/bkn-notify/server/boot"
 	safeapp "github.com/openbkn-ai/bkn-foundry/bkn-safe/server/app"
 	vegaapp "github.com/openbkn-ai/bkn-foundry/vega/vega-backend/server/app"
 
@@ -38,6 +40,10 @@ const (
 	ossAddr         = "127.0.0.1:8095"
 )
 
+// Where bkn-notify listens. mini configures it (notifyEnv); the gateway routes
+// /api/notify/v1 here and the services publish to BKN_NOTIFY_URL.
+const notifyAddr = "127.0.0.1:13024"
+
 // Where the platform services listen, as their configs say.
 var (
 	vegaAddr = env("MINI_VEGA_ADDR", "127.0.0.1:13014")
@@ -53,20 +59,7 @@ func main() {
 	gwAddr := env("MINI_GATEWAY_ADDR", "127.0.0.1:8000")
 	must(checkGatewayPort(gwAddr, insideListeners()), "gateway")
 
-	// Process-wide settings the platform services read from the environment.
-	defaults := map[string]string{
-		"BKN_SAFE_URL":                         "http://127.0.0.1:3000",
-		"BKN_TRACE_CORE_URL":                   "http://127.0.0.1:8081",
-		"BKN_TRACE_ARTIFACT_ENDPOINT":          "http://127.0.0.1:8081/artifacts",
-		"BKN_TRACE_EVIDENCE_PUBLISHER_ENABLED": "false",
-		"CONFIG_PROFILE":                       "./profile",
-		"TZ":                                   "Asia/Shanghai",
-	}
-	for k, v := range defaults {
-		if os.Getenv(k) == "" {
-			_ = os.Setenv(k, v)
-		}
-	}
+	setDefaults(processDefaults())
 
 	// In the container, MariaDB and OpenSearch run as other compose services.
 	if spec := os.Getenv("MINI_FORWARD"); spec != "" {
@@ -80,6 +73,11 @@ func main() {
 	must(setYAMLBool("./config/bkn-backend-config.yaml", "defaultSmallModelEnabled", hasEmbedding(directModels)),
 		"bkn-backend model flag")
 
+	// The database server the platform services use, as their configs name it.
+	database, err := safe.DatabaseFrom("./config/bkn-backend-config.yaml")
+	must(err, "database server")
+	setDefaults(notifyEnv(database))
+
 	// The platform's own sign-in and permissions, or their stand-ins.
 	realSafe := safeOn()
 	publicURL := env("MINI_PUBLIC_URL", "http://127.0.0.1:8000")
@@ -87,8 +85,6 @@ func main() {
 	var hydra *safe.Hydra
 	if realSafe {
 		fakeSafeAddr, fakeHydraAddr = "", ""
-		database, err := safe.DatabaseFrom("./config/bkn-backend-config.yaml")
-		must(err, "bkn-safe database server")
 		cfg := safe.Config{
 			Database:        database,
 			PublicURL:       publicURL,
@@ -135,9 +131,10 @@ func main() {
 	// Every service is booted before the first one runs: a service installs the
 	// licence gate while it boots, and none may once another has started.
 	logf("booting services")
+	notify, err := notifyboot.Boot(notifyboot.Options{})
+	must(err, "bkn-notify boot")
 	var safeApp *safeapp.App
 	if realSafe {
-		var err error
 		safeApp, err = safeapp.Boot(safeapp.Options{})
 		must(err, "bkn-safe boot")
 	}
@@ -147,7 +144,9 @@ func main() {
 	cl, err := clapp.Boot(clapp.Options{})
 	must(err, "context-loader boot")
 
-	// bkn-safe first: the others ask it for permissions as soon as they run.
+	// bkn-notify first: the others publish to it once they run.
+	start("bkn-notify", func() { must(notify.Run(), "bkn-notify run") }, notifyAddr)
+	// bkn-safe next: the others ask it for permissions as soon as they run.
 	if realSafe {
 		start("bkn-safe", func() { must(safeApp.Run(), "bkn-safe run") }, safeAddr)
 	}
@@ -165,11 +164,15 @@ func main() {
 	}
 
 	// Each service also listens for these signals and shuts its own server
-	// down; give them a moment, then end the process.
+	// down; bkn-notify leaves that to its caller. Give them a moment, then end
+	// the process.
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
 	<-sig
 	logf("shutting down")
+	if err := notify.Shutdown(context.Background()); err != nil {
+		logf("bkn-notify shutdown: %v", err)
+	}
 	hydra.Stop()
 	time.Sleep(3 * time.Second)
 	os.Exit(0)
@@ -218,6 +221,7 @@ func insideListeners() map[string]string {
 		vegaAddr:         "vega",
 		clAddr:           "context-loader",
 		bknAddr:          "bkn-backend",
+		notifyAddr:       "bkn-notify",
 		"127.0.0.1:6379": "Redis", // started by docker/entrypoint.sh
 	}
 	if safeOn() {
@@ -309,6 +313,49 @@ func waitListening(name, addr string, timeout time.Duration) {
 			fail(name + ": not listening on " + addr)
 		}
 		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+// processDefaults are process-wide settings the platform services read from
+// the environment.
+func processDefaults() map[string]string {
+	return map[string]string{
+		"BKN_SAFE_URL":                         "http://" + safeAddr,
+		"BKN_TRACE_CORE_URL":                   "http://127.0.0.1:8081",
+		"BKN_TRACE_ARTIFACT_ENDPOINT":          "http://127.0.0.1:8081/artifacts",
+		"BKN_TRACE_EVIDENCE_PUBLISHER_ENABLED": "false",
+		// Where vega, Context Loader and bkn-safe publish notifications.
+		"BKN_NOTIFY_URL": "http://" + notifyAddr,
+		// Studio in mini has no permission-request page, so Context Loader
+		// gives no request links and sends no notifications about them.
+		"CONTEXT_LOADER_PERMISSION_REQUEST_DISABLED": "true",
+		"CONFIG_PROFILE": "./profile",
+		"TZ":             "Asia/Shanghai",
+	}
+}
+
+// setDefaults sets each variable the environment does not set already.
+func setDefaults(vars map[string]string) {
+	for k, v := range vars {
+		if os.Getenv(k) == "" {
+			_ = os.Setenv(k, v)
+		}
+	}
+}
+
+// notifyEnv configures bkn-notify as its chart does: tables in the openbkn
+// database, which the migration creates, and credentials checked at Hydra's
+// admin API and bkn-safe, the stand-ins or the real ones with MINI_SAFE=on.
+func notifyEnv(db safe.Database) map[string]string {
+	return map[string]string{
+		"NOTIFY_HTTP_ADDR":       notifyAddr,
+		"NOTIFY_DB_HOST":         db.Host,
+		"NOTIFY_DB_PORT":         db.Port,
+		"NOTIFY_DB_USER":         db.User,
+		"NOTIFY_DB_PASSWORD":     db.Password,
+		"NOTIFY_DB_NAME":         "openbkn",
+		"NOTIFY_HYDRA_ADMIN_URL": "http://" + hydraAddr,
+		"NOTIFY_BKN_SAFE_URL":    "http://" + safeAddr,
 	}
 }
 

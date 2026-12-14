@@ -51,6 +51,9 @@ func Routes(safe bool) []Route {
 			"/api/ontology-query/v1", "/api/ontology-query/v2"),
 		Public("127.0.0.1:13014", "/api/vega-backend/v1"),
 		Public("127.0.0.1:30779", "/api/agent-retrieval/v1"),
+		// In-app notifications: the user API only. The internal API
+		// (/api/notify/in/v1) takes publishes without a token.
+		Public(notifyUpstream, "/api/notify/v1"),
 		// The model factory, as the platform opens it: the whole service.
 		Public("127.0.0.1:9898", "/api/mf-model-api", "/api/mf-model-manager"),
 		{{"/mini-oss/", "127.0.0.1:8095"}},
@@ -72,6 +75,7 @@ func Routes(safe bool) []Route {
 const (
 	safeUpstream        = "127.0.0.1:3000"
 	hydraPublicUpstream = "127.0.0.1:4444"
+	notifyUpstream      = "127.0.0.1:13024"
 )
 
 // safePaths are bkn-safe's pages and token-checked APIs, as the platform's

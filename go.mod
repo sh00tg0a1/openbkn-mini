@@ -7,6 +7,7 @@ require (
 	github.com/mark3labs/mcp-go v0.57.0
 	github.com/openbkn-ai/bkn-foundry/adp/bkn/bkn-backend/server v0.0.0
 	github.com/openbkn-ai/bkn-foundry/adp/context-loader/agent-retrieval v0.0.0
+	github.com/openbkn-ai/bkn-foundry/bkn-notify/server v0.0.0
 	github.com/openbkn-ai/bkn-foundry/bkn-safe/server v0.0.0-00010101000000-000000000000
 	github.com/openbkn-ai/bkn-foundry/vega/vega-backend/server v0.0.0
 	gopkg.in/yaml.v3 v3.0.1
@@ -163,6 +164,7 @@ require (
 replace (
 	github.com/openbkn-ai/bkn-foundry/adp/bkn/bkn-backend/server => ../bkn-foundry-wt-mini/adp/bkn/bkn-backend/server
 	github.com/openbkn-ai/bkn-foundry/adp/context-loader/agent-retrieval => ../bkn-foundry-wt-mini/adp/context-loader/agent-retrieval
+	github.com/openbkn-ai/bkn-foundry/bkn-notify/server => ../bkn-foundry-wt-mini/bkn-notify/server
 	github.com/openbkn-ai/bkn-foundry/bkn-safe/server => ../bkn-foundry-wt-mini/bkn-safe/server
 	github.com/openbkn-ai/bkn-foundry/comm-go => ../bkn-foundry-wt-mini/comm-go
 	github.com/openbkn-ai/bkn-foundry/vega/vega-backend/server => ../bkn-foundry-wt-mini/vega/vega-backend/server

@@ -13,9 +13,13 @@ The platform itself is [OpenBKN](https://github.com/openbkn-ai): the backend ser
 [bkn-studio](https://github.com/openbkn-ai/bkn-studio). mini builds them from source without
 changing their code.
 
-One container runs the four platform Go services, stand-ins for the services mini does not run,
+One container runs the five platform Go services, stand-ins for the services mini does not run,
 the gateway and the studio pages in one process, next to Redis. The other two containers are
 MariaDB and OpenSearch.
+
+The services publish in-app notifications to bkn-notify, and the gateway opens its user API
+(`/api/notify/v1`) as the platform's ingress does. Studio in mini has no permission-request page,
+so Context Loader gives no request links (`CONTEXT_LOADER_PERMISSION_REQUEST_DISABLED=true`).
 
 ## Start
 
@@ -93,7 +97,7 @@ knowledge network concepts.
 
 | Path | Contents |
 |---|---|
-| `cmd/mini` | Entry point: stand-ins, then the four services, then the gateway |
+| `cmd/mini` | Entry point: stand-ins, then the five services, then the gateway |
 | `pkg/safe` | For `MINI_SAFE=on`: bkn-safe's settings and database, the Hydra process, the OAuth clients |
 | `pkg/gateway` | The single entry on port 8000: routes the services' public APIs (what the platform's ingress opens; their internal routes stay inside), serves studio, writes config.js |
 | `pkg/fakes` | Stand-ins: bkn-safe, Hydra, model factory, Trace, OSS, NSQ |
