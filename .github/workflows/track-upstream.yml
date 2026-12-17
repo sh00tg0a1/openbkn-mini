@@ -113,6 +113,7 @@ jobs:
         if: steps.pick.outputs.changed == 'true'
         working-directory: openbkn-mini
         run: |
+          mkdir -p data
           docker compose up -d --build
           scripts/smoke.sh
 
@@ -124,7 +125,6 @@ jobs:
           MINI_SAFE: "on"
           MINI_PASSWORD: mini-smoke-password
         run: |
-          mkdir -p data
           echo "BKN_SAFE_INITIAL_PASSWORD=$MINI_PASSWORD" >>data/.env
           docker compose up -d mini
           scripts/smoke.sh
