@@ -59,7 +59,7 @@ func TestStudioConfigWithSafeLeavesSignInToStudio(t *testing.T) {
 	if strings.Contains(js, "console-user-menu-version") {
 		t.Error("account and sign-out are hidden although they work")
 	}
-	for _, key := range []string{"bkn-project", "model-resource-management"} {
+	for _, key := range []string{"bkn-project", "model-resource-management", "agent-config", "log-management"} {
 		if !slices.Contains(rt.HiddenNavigation, key) {
 			t.Errorf("%s shown although mini does not run it", key)
 		}

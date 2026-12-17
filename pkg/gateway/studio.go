@@ -61,8 +61,12 @@ type studioRuntime struct {
 
 // safeHiddenNavigation are entries that a signed-in administrator's
 // permissions would show, for services mini does not run: models are set in
-// models.json, not in the platform's model management.
-var safeHiddenNavigation = []string{"model-resource-management", "model-statistics"}
+// models.json rather than model management, built-in agent config needs
+// bkn-agent, and audit logs need agent-observability / Trace.
+var safeHiddenNavigation = []string{
+	"model-resource-management", "model-statistics",
+	"agent-config", "log-management",
+}
 
 // studioConfigJS is studio's config.js: its runtime settings and the user
 // menu style.
