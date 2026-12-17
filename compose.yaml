@@ -47,7 +47,7 @@ services:
       - vega-backend
       - bkn-notify
   mini:
-    image: openbkn-mini:local
+    image: ${MINI_IMAGE:-ghcr.io/sh00tg0a1/openbkn-mini:latest}
     build:
       context: .
       dockerfile: docker/Dockerfile

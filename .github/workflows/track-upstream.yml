@@ -18,6 +18,7 @@ on:
 permissions:
   contents: write
   issues: write
+  packages: write
 
 concurrency:
   group: track-upstream
@@ -149,6 +150,27 @@ jobs:
           for n in $(gh issue list --label "$LABEL" --state open --json number -q '.[].number'); do
             gh issue close "$n" --comment "Passing again: $url"
           done
+
+      - name: Log in to GHCR
+        if: steps.pick.outputs.changed == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image to GHCR
+        if: steps.pick.outputs.changed == 'true'
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+        run: |
+          IMAGE=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')
+          sha=$(git -C openbkn-mini rev-parse --short=7 HEAD)
+          docker tag ghcr.io/sh00tg0a1/openbkn-mini:latest "${IMAGE}:latest"
+          docker tag "${IMAGE}:latest" "${IMAGE}:sha-${sha}"
+          docker push "${IMAGE}:latest"
+          docker push "${IMAGE}:sha-${sha}"
+          echo "Pushed: \`${IMAGE}:latest\` and \`${IMAGE}:sha-${sha}\`" >>"$GITHUB_STEP_SUMMARY"
 
       - name: Collect logs
         if: failure()
