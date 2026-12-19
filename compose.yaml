@@ -55,7 +55,7 @@ services:
       # MINI_FOUNDRY_DIR / MINI_STUDIO_SRC to build from local checkouts instead.
       additional_contexts:
         foundry: ${MINI_FOUNDRY_DIR:-https://github.com/openbkn-ai/bkn-foundry.git#bf92e2f5ffe9c40b857bed72890e9362890d090e}
-        studio: ${MINI_STUDIO_SRC:-https://github.com/openbkn-ai/bkn-studio.git#8e4d648b145e03ad81d52bf4766d4af7bf51a438}
+        studio: ${MINI_STUDIO_SRC:-https://github.com/openbkn-ai/bkn-studio.git#f53d1e0e2f1097df21188f4fc54584748e036efb}
     depends_on:
       mariadb: {condition: service_healthy}
       opensearch: {condition: service_healthy}
