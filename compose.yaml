@@ -31,7 +31,7 @@ services:
     restart: unless-stopped
   # Creates or upgrades the schemas of the services mini runs, then exits.
   migrate:
-    image: ghcr.io/openbkn-ai/core-data-migrator:0.3.0-main.20261222083314.sha70b4d5b
+    image: ghcr.io/openbkn-ai/core-data-migrator:0.3.0-main.20261222093216.sha76b3459
     depends_on:
       mariadb: {condition: service_healthy}
     volumes: ["./docker/migrator-secret.yaml:/etc/data-migrator/secret-config.yaml:ro"]
@@ -54,8 +54,8 @@ services:
       # The platform sources mini builds from, pinned to these commits. Set
       # MINI_FOUNDRY_DIR / MINI_STUDIO_SRC to build from local checkouts instead.
       additional_contexts:
-        foundry: ${MINI_FOUNDRY_DIR:-https://github.com/openbkn-ai/bkn-foundry.git#db69d2b4f9afbcc7e93e4835222517776d1f7e5f}
-        studio: ${MINI_STUDIO_SRC:-https://github.com/openbkn-ai/bkn-studio.git#63555a4465e0997a2f18cb600022a7f147785771}
+        foundry: ${MINI_FOUNDRY_DIR:-https://github.com/openbkn-ai/bkn-foundry.git#5a82e0ae177af4567be705cdc4f8c630c01fee75}
+        studio: ${MINI_STUDIO_SRC:-https://github.com/openbkn-ai/bkn-studio.git#394502927857fbfbf1a5becdbb9e3e9030ab8b53}
     depends_on:
       mariadb: {condition: service_healthy}
       opensearch: {condition: service_healthy}
