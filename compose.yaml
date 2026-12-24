@@ -54,8 +54,8 @@ services:
       # The platform sources mini builds from, pinned to these commits. Set
       # MINI_FOUNDRY_DIR / MINI_STUDIO_SRC to build from local checkouts instead.
       additional_contexts:
-        foundry: ${MINI_FOUNDRY_DIR:-https://github.com/openbkn-ai/bkn-foundry.git#33dc8113377f83c72a532f54e02239de01af1d83}
-        studio: ${MINI_STUDIO_SRC:-https://github.com/openbkn-ai/bkn-studio.git#e12d602b55f0994bf2b36b448ef04e5e51058eff}
+        foundry: ${MINI_FOUNDRY_DIR:-https://github.com/openbkn-ai/bkn-foundry.git#c3f0021bf17c317ad246a1c7d0679932e5d0c0e1}
+        studio: ${MINI_STUDIO_SRC:-https://github.com/openbkn-ai/bkn-studio.git#a48ea5205a7fa8f1ab34ea41283add251e142a80}
     depends_on:
       mariadb: {condition: service_healthy}
       opensearch: {condition: service_healthy}
